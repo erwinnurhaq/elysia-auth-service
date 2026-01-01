@@ -1,7 +1,15 @@
-import { Elysia } from "elysia";
+import cluster from 'node:cluster';
+import os from 'node:os';
+import process from 'node:process';
+import { initDb } from './database';
 
-const app = new Elysia().get("/", () => "Hello Elysia").listen(3000);
+initDb();
 
-console.log(
-  `🦊 Elysia is running at ${app.server?.hostname}:${app.server?.port}`
-);
+if (cluster.isPrimary) {
+  for (let i = 0; i < os.availableParallelism(); i += 1) {
+    cluster.fork();
+  }
+} else {
+  await import('./server');
+  console.log(`> Worker ${process.pid} started`);
+}
